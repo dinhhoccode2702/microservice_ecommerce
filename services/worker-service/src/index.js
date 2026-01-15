@@ -5,7 +5,7 @@ import Redis from 'ioredis';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3008;
+const PORT = process.env.PORT || 3009;
 
 // Connect to Redis for job queue
 const redis = new Redis({

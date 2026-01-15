@@ -1,5 +1,5 @@
-import { stripe } from "../lib/stripe.js";
-import { serviceClient } from "../lib/serviceClient.js";
+import stripe from "../lib/stripe.js";
+import { publishEvent, TOPICS } from "../../../shared/kafka.js";
 
 // Tạo checkout session
 export const createCheckoutSession = async (req, res) => {
@@ -34,7 +34,7 @@ export const createCheckoutSession = async (req, res) => {
         // Xử lý coupon
         let coupon = null;
         if (couponCode) {
-            // Validate coupon qua Coupon Service
+            // Validate coupon qua Coupon Service (giữ nguyên HTTP call cho validation)
             const couponRes = await fetch(
                 `${process.env.COUPON_SERVICE_URL}/api/coupons/internal/validate`,
                 {
@@ -73,10 +73,19 @@ export const createCheckoutSession = async (req, res) => {
             }
         });
 
-        // Tặng coupon nếu mua >= $200
-        if (totalAmount >= 20000) {
-            await serviceClient.createGiftCoupon(userId);
-        }
+        // Publish PAYMENT_INITIATED event
+        await publishEvent(TOPICS.PAYMENT_INITIATED, {
+            type: 'payment.initiated',
+            userId,
+            sessionId: session.id,
+            amount: totalAmount / 100,
+            products: products.map(p => ({
+                productId: p._id,
+                quantity: p.quantity,
+                price: p.price
+            })),
+            couponCode: couponCode || null,
+        });
 
         res.json({ id: session.id, totalAmount: totalAmount / 100 });
 
@@ -105,43 +114,37 @@ export const checkoutSuccess = async (req, res) => {
         const session = await stripe.checkout.sessions.retrieve(sessionId);
 
         if (session.payment_status === "paid") {
-            // Deactivate coupon nếu có
-            if (session.metadata.couponCode) {
-                await serviceClient.deactivateCoupon(
-                    session.metadata.couponCode,
-                    userId
-                );
-            }
-
             // Parse products từ metadata
             const products = JSON.parse(session.metadata.products);
 
-            // Tạo order qua Order Service
-            const order = await serviceClient.createOrder({
+            // Publish PAYMENT_COMPLETED event → Order Service sẽ tạo order
+            await publishEvent(TOPICS.PAYMENT_COMPLETED, {
+                type: 'payment.completed',
                 userId,
+                sessionId,
+                stripeSessionId: sessionId,
                 products: products.map(p => ({
                     productId: p.id,
                     quantity: p.quantity,
                     price: p.price
                 })),
                 totalAmount: session.amount_total / 100,
-                stripeSessionId: sessionId
+                couponCode: session.metadata.couponCode || null,
             });
-
-            // Cập nhật sales count cho mỗi product
-            for (const product of products) {
-                await serviceClient.updateProductSales(product.id, product.quantity);
-            }
-
-            // Clear cart
-            await serviceClient.clearCart(userId);
 
             res.json({
                 success: true,
-                message: "Payment successful",
-                orderId: order._id
+                message: "Payment successful - Order is being processed",
             });
         } else {
+            // Publish PAYMENT_FAILED event
+            await publishEvent(TOPICS.PAYMENT_FAILED, {
+                type: 'payment.failed',
+                userId,
+                sessionId,
+                reason: 'Payment not completed',
+            });
+
             res.status(400).json({ message: "Payment not completed" });
         }
 

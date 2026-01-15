@@ -1,9 +1,3 @@
-// Shared Health Check & Graceful Shutdown utilities
-
-/**
- * Tạo health check handler
- * @param {object} dependencies - { mongodb, redis, ... }
- */
 export const createHealthCheck = (dependencies = {}) => {
     const startTime = Date.now();
 
@@ -48,11 +42,6 @@ export const createHealthCheck = (dependencies = {}) => {
     };
 };
 
-/**
- * Setup graceful shutdown
- * @param {object} server - Express server
- * @param {object} connections - { mongoose, redis, ... }
- */
 export const setupGracefulShutdown = (server, connections = {}) => {
     const shutdown = async (signal) => {
         console.log(`\n[${signal}] Graceful shutdown started...`);

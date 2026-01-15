@@ -1,13 +1,5 @@
-// Shared HTTP Client với Retry Pattern & Exponential Backoff
-// Phase 7: Inter-service Communication
-
 import axios from 'axios';
 
-/**
- * Tạo HTTP client với retry logic
- * @param {string} baseURL - Base URL của service
- * @param {object} options - Cấu hình
- */
 export const createServiceClient = (baseURL, options = {}) => {
     const {
         timeout = 5000,
@@ -80,9 +72,6 @@ export const createServiceClient = (baseURL, options = {}) => {
     return client;
 };
 
-/**
- * Helper để forward auth header từ request gốc
- */
 export const getAuthToken = (req) => {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -91,9 +80,6 @@ export const getAuthToken = (req) => {
     return null;
 };
 
-/**
- * Wrapper để gọi service khác với auth token
- */
 export const callService = async (client, method, url, data = null, req = null) => {
     const config = {};
     

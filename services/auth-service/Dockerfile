@@ -20,9 +20,9 @@ RUN addgroup -g 1001 -S nodejs && \
 USER nodejs
 
 # Expose port
-EXPOSE 5001
+EXPOSE 3001
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:5001/health || exit 1
-CMD ["node", "src/index.js"]
+    CMD curl -f http://localhost:3001/health || exit 1
+CMD ["node", "src/server.js"]
