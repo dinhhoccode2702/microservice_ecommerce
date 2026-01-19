@@ -15,7 +15,7 @@ router.post("/validate", protectRoute, validateCoupon);
 router.post("/", protectRoute, createCoupon);
 router.post("/deactivate", protectRoute, deactivateCoupon);
 
-// Internal endpoint (gọi từ Payment Service)
 router.post("/internal/gift", createGiftCoupon);
+router.post("/internal/validate", validateCoupon);
 
 export default router;

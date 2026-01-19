@@ -1,20 +1,31 @@
-import { serviceClient } from "../lib/serviceClient.js";
+import axios from "axios";
+
+const ORDER_SERVICE_URL = process.env.ORDER_SERVICE_URL || 'http://order-service:3005';
+const PRODUCT_SERVICE_URL = process.env.PRODUCT_SERVICE_URL || 'http://product-service:3002';
+const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL || 'http://auth-service:3001';
+
+// Helper function to make internal requests
+const internalRequest = async (url) => {
+    const response = await axios.get(url, { timeout: 5000 });
+    return response.data;
+};
 
 export const getAnalyticsData = async (req, res) => {
     try {
-        // Lấy data từ các services
-        const [orders, products, usersCount] = await Promise.all([
-            serviceClient.getAllOrders(),
-            serviceClient.getAllProducts(),
-            serviceClient.getUsersCount()
+        // Get data from services
+        const [ordersRes, productsRes] = await Promise.all([
+            internalRequest(`${ORDER_SERVICE_URL}/api/orders/internal/all`).catch(() => ({ orders: [] })),
+            internalRequest(`${PRODUCT_SERVICE_URL}/api/products`).catch(() => ({ products: [] }))
         ]);
 
-        // Tính toán analytics
+        const orders = ordersRes.orders || ordersRes || [];
+        const products = productsRes.products || productsRes || [];
+
         const analyticsData = {
-            users: usersCount,
+            users: 0,
             products: products.length,
             totalSales: orders.length,
-            totalRevenue: orders.reduce((sum, order) => sum + order.totalAmount, 0)
+            totalRevenue: orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0)
         };
 
         res.json({ analyticsData });
@@ -29,17 +40,17 @@ export const getDailySalesData = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
         
-        // Default: 7 ngày gần nhất
         const end = endDate ? new Date(endDate) : new Date();
         const start = startDate 
             ? new Date(startDate) 
             : new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-        // Lấy orders trong khoảng thời gian
-        const orders = await serviceClient.getAllOrders(
-            start.toISOString(),
-            end.toISOString()
-        );
+        // Get orders
+        const ordersRes = await internalRequest(
+            `${ORDER_SERVICE_URL}/api/orders/internal/all?startDate=${start.toISOString()}&endDate=${end.toISOString()}`
+        ).catch(() => ({ orders: [] }));
+
+        const orders = ordersRes.orders || ordersRes || [];
 
         // Group by date
         const dailySalesMap = {};
@@ -52,10 +63,9 @@ export const getDailySalesData = async (req, res) => {
             }
             
             dailySalesMap[date].sales += 1;
-            dailySalesMap[date].revenue += order.totalAmount;
+            dailySalesMap[date].revenue += order.totalAmount || 0;
         });
 
-        // Convert to array và sort theo ngày
         const dailySalesData = Object.entries(dailySalesMap)
             .map(([date, data]) => ({
                 date,
@@ -72,12 +82,11 @@ export const getDailySalesData = async (req, res) => {
     }
 };
 
-// Top selling products
 export const getTopProducts = async (req, res) => {
     try {
-        const products = await serviceClient.getAllProducts();
+        const productsRes = await internalRequest(`${PRODUCT_SERVICE_URL}/api/products`).catch(() => ({ products: [] }));
+        const products = productsRes.products || productsRes || [];
         
-        // Sort by sales count
         const topProducts = products
             .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0))
             .slice(0, 10)

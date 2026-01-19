@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import { connectDB } from "./lib/db.js";
-import { createConsumer, subscribeToTopics, disconnectKafka, TOPICS } from "../../shared/kafka.js";
+import { createConsumer, subscribeToTopics, disconnectKafka, TOPICS } from "../shared/kafka.js";
 import { handlePaymentCompleted } from "./events/paymentEventHandler.js";
 import orderRoutes from "./routes/order.routes.js";
 
@@ -13,10 +13,8 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3005;
 
-// Connect to database
 connectDB();
 
-// MIDDLEWARE
 app.use(cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173',
     credentials: true,
@@ -24,12 +22,10 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser());
 
-// Health check - basic
 app.get("/health", (req, res) => {
     res.json({ status: "ok", service: "order-service" });
 });
 
-// Health check - detailed
 app.get("/health/ready", async (req, res) => {
     const mongoStatus = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
     const isHealthy = mongoStatus === 'connected';
@@ -42,16 +38,13 @@ app.get("/health/ready", async (req, res) => {
     });
 });
 
-// Routes
 app.use("/api/orders", orderRoutes);
 
-// Error handler
 app.use((err, req, res, next) => {
     console.error('Error:', err);
     res.status(err.status || 500).json({ message: err.message || 'Internal Server Error' });
 });
 
-// Kafka Event Handler
 const messageHandler = async (topic, event, headers) => {
     try {
         switch (topic) {
@@ -66,23 +59,20 @@ const messageHandler = async (topic, event, headers) => {
     }
 };
 
-// Start server with Kafka consumer
 const startServer = async () => {
     try {
-        // Start HTTP server
         const server = app.listen(PORT, () => {
             console.log(`Order Service running on port ${PORT}`);
         });
 
-        // Initialize Kafka Consumer
         const consumer = createConsumer('order-service-group');
+        
         await subscribeToTopics(
             consumer,
             [TOPICS.PAYMENT_COMPLETED],
             messageHandler
         );
 
-        // Graceful shutdown
         const shutdown = async (signal) => {
             console.log(`\n[${signal}] Shutting down Order Service...`);
             
@@ -96,7 +86,6 @@ const startServer = async () => {
                     console.error('Error closing MongoDB:', err.message);
                 }
                 
-                // Disconnect Kafka
                 await disconnectKafka(consumer);
                 
                 console.log('Order Service stopped.');
@@ -106,7 +95,7 @@ const startServer = async () => {
             setTimeout(() => {
                 console.error('Forced shutdown after timeout.');
                 process.exit(1);
-            }, 30000);
+            }, 10000);
         };
 
         process.on('SIGTERM', () => shutdown('SIGTERM'));
@@ -118,6 +107,5 @@ const startServer = async () => {
     }
 };
 
-// Start the server
 startServer();
 

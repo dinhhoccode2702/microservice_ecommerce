@@ -4,10 +4,13 @@ WORKDIR /app
 
 RUN apk add --no-cache curl
 
-COPY package*.json ./
-RUN npm ci --only=production
+COPY product-service/package*.json ./
+RUN npm install --omit=dev
 
-COPY . .
+# Copy shared folder
+COPY shared ./shared
+
+COPY product-service/src ./src
 
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001

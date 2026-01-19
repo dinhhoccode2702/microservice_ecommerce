@@ -1,6 +1,5 @@
 import Order from "../models/order.model.js";
 
-// Tạo order mới (gọi từ Payment Service)
 export const createOrder = async (req, res) => {
     try {
         const { userId, products, totalAmount, stripeSessionId } = req.body;
@@ -21,7 +20,6 @@ export const createOrder = async (req, res) => {
     }
 };
 
-// Lấy orders của user
 export const getUserOrders = async (req, res) => {
     try {
         const orders = await Order.find({ userId: req.user._id })
@@ -34,7 +32,6 @@ export const getUserOrders = async (req, res) => {
     }
 };
 
-// Lấy order theo ID
 export const getOrderById = async (req, res) => {
     try {
         const order = await Order.findOne({
@@ -53,7 +50,6 @@ export const getOrderById = async (req, res) => {
     }
 };
 
-// Lấy order theo Stripe Session ID (internal)
 export const getOrderBySessionId = async (req, res) => {
     try {
         const { sessionId } = req.params;
@@ -71,7 +67,6 @@ export const getOrderBySessionId = async (req, res) => {
     }
 };
 
-// Lấy tất cả orders (Admin - cho Analytics)
 export const getAllOrders = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
@@ -93,7 +88,6 @@ export const getAllOrders = async (req, res) => {
     }
 };
 
-// Cập nhật status order
 export const updateOrderStatus = async (req, res) => {
     try {
         const { status } = req.body;

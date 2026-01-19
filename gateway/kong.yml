@@ -212,4 +212,3 @@ plugins:
     config:
       path: /tmp/kong-requests.log
       reopen: true
-    custom_id: frontend-001

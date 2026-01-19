@@ -11,15 +11,13 @@ import { protectRoute, adminRoute } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-// User routes
 router.get("/", protectRoute, getUserOrders);
 router.get("/:id", protectRoute, getOrderById);
 
-// Internal routes (gọi từ service khác)
 router.post("/internal/create", createOrder);
 router.get("/internal/session/:sessionId", getOrderBySessionId);
+router.get("/internal/all", getAllOrders);
 
-// Admin routes
 router.get("/admin/all", adminRoute, getAllOrders);
 router.put("/admin/:id/status", adminRoute, updateOrderStatus);
 

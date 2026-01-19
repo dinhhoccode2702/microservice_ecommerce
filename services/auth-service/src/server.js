@@ -12,10 +12,8 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Connect to database
 connectDB();
 
-// MIDDLEWARE
 app.use(cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173',
     credentials: true,
@@ -23,19 +21,15 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser());
 
-// Health check - basic
 app.get('/health', (req, res) => {
     res.json({ status: 'ok', service: 'auth-service' });
 });
 
-// Health check - detailed (kiểm tra dependencies)
 app.get('/health/ready', async (req, res) => {
     const status = { mongodb: 'unknown', redis: 'unknown' };
 
-    // Check MongoDB
     status.mongodb = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
 
-    // Check Redis
     try {
         await redisClient.ping();
         status.redis = 'connected';
@@ -52,21 +46,17 @@ app.get('/health/ready', async (req, res) => {
     });
 });
 
-// Routes
 app.use('/api/auth', authRoutes);
 
-// Error handler
 app.use((err, req, res, next) => {
     console.error('Error:', err);
     res.status(err.status || 500).json({ message: err.message || 'Internal Server Error' });
 });
 
-// Start server
 const server = app.listen(PORT, () => {
     console.log(`Auth service running on port ${PORT}`);
 });
 
-// Graceful shutdown
 const shutdown = async (signal) => {
     console.log(`\n[${signal}] Shutting down Auth Service...`);
     
@@ -91,7 +81,6 @@ const shutdown = async (signal) => {
         process.exit(0);
     });
 
-    // Force shutdown after 30s
     setTimeout(() => {
         console.error('Forced shutdown after timeout.');
         process.exit(1);

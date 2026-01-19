@@ -1,6 +1,5 @@
 import Coupon from "../models/coupon.model.js";
 
-// Lấy coupon của user
 export const getCoupon = async (req, res) => {
     try {
         const coupon = await Coupon.findOne({ 
@@ -13,7 +12,6 @@ export const getCoupon = async (req, res) => {
     }
 };
 
-// Validate coupon code
 export const validateCoupon = async (req, res) => {
     try {
         const { code } = req.body;
@@ -45,7 +43,6 @@ export const validateCoupon = async (req, res) => {
     }
 };
 
-// Tạo coupon mới (được gọi sau khi checkout thành công)
 export const createCoupon = async (req, res) => {
     try {
         const { code, discountPercentage, expirationDate, userId } = req.body;
@@ -65,7 +62,6 @@ export const createCoupon = async (req, res) => {
     }
 };
 
-// Deactivate coupon (sau khi sử dụng)
 export const deactivateCoupon = async (req, res) => {
     try {
         const { code } = req.body;
@@ -91,14 +87,12 @@ export const createGiftCoupon = async (req, res) => {
     try {
         const { userId } = req.body;
         
-        // Xóa coupon cũ của user nếu có
         await Coupon.findOneAndDelete({ userId });
 
-        // Tạo coupon mới
         const coupon = new Coupon({
             code: "GIFT" + Math.random().toString(36).substring(2, 8).toUpperCase(),
             discountPercentage: 10,
-            expirationDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 ngày
+            expirationDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
             userId
         });
 

@@ -1,5 +1,3 @@
-// Helper để gọi các microservice khác
-
 const SERVICE_URLS = {
     cart: process.env.CART_SERVICE_URL || "http://localhost:5003",
     product: process.env.PRODUCT_SERVICE_URL || "http://localhost:5002",
@@ -8,7 +6,6 @@ const SERVICE_URLS = {
 };
 
 export const serviceClient = {
-    // Gọi Cart Service
     async getCart(userId) {
         const res = await fetch(`${SERVICE_URLS.cart}/api/cart/internal/${userId}`);
         if (!res.ok) return [];
@@ -22,7 +19,6 @@ export const serviceClient = {
         return res.json();
     },
 
-    // Gọi Product Service
     async getProducts(productIds) {
         const res = await fetch(
             `${SERVICE_URLS.product}/api/products/internal/batch?ids=${productIds.join(",")}`
@@ -39,7 +35,6 @@ export const serviceClient = {
         });
     },
 
-    // Gọi Coupon Service
     async deactivateCoupon(code, userId) {
         await fetch(`${SERVICE_URLS.coupon}/api/coupons/internal/deactivate`, {
             method: "POST",
@@ -57,7 +52,6 @@ export const serviceClient = {
         return res.json();
     },
 
-    // Gọi Order Service
     async createOrder(orderData) {
         const res = await fetch(`${SERVICE_URLS.order}/api/orders/internal/create`, {
             method: "POST",

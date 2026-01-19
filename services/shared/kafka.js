@@ -1,12 +1,8 @@
-// Shared Kafka Producer/Consumer
-// Event-Driven Architecture - Task 4
-
 import { Kafka, logLevel } from 'kafkajs';
 
 const KAFKA_BROKERS = process.env.KAFKA_BROKERS || 'kafka:9092';
 const SERVICE_NAME = process.env.SERVICE_NAME || 'unknown-service';
 
-// Kafka client instance
 const kafka = new Kafka({
     clientId: SERVICE_NAME,
     brokers: KAFKA_BROKERS.split(','),
@@ -19,12 +15,8 @@ const kafka = new Kafka({
     },
 });
 
-// Producer instance (singleton)
 let producer = null;
 
-/**
- * Khởi tạo Kafka Producer
- */
 export const initProducer = async () => {
     if (producer) return producer;
 
@@ -83,31 +75,22 @@ export const createConsumer = (groupId) => {
     return consumer;
 };
 
-/**
- * Subscribe và xử lý events từ Kafka topics
- * @param {object} consumer - Kafka consumer instance
- * @param {Array<string>} topics - Danh sách topics cần subscribe
- * @param {Function} messageHandler - Handler function để xử lý message
- */
 export const subscribeToTopics = async (consumer, topics, messageHandler) => {
     try {
         await consumer.connect();
         console.log(`[Kafka Consumer] Connected - Service: ${SERVICE_NAME}`);
 
-        // Subscribe multiple topics
         for (const topic of topics) {
             await consumer.subscribe({ topic, fromBeginning: false });
             console.log(`[Kafka] Subscribed to topic: ${topic}`);
         }
 
-        // Start consuming messages
         await consumer.run({
             eachMessage: async ({ topic, partition, message }) => {
                 try {
                     const event = JSON.parse(message.value.toString());
                     const headers = {};
                     
-                    // Parse headers
                     if (message.headers) {
                         Object.keys(message.headers).forEach(key => {
                             headers[key] = message.headers[key].toString();
@@ -120,12 +103,10 @@ export const subscribeToTopics = async (consumer, topics, messageHandler) => {
                         offset: message.offset,
                     });
 
-                    // Call message handler
                     await messageHandler(topic, event, headers);
 
                 } catch (error) {
                     console.error(`[Kafka] Error processing message from ${topic}:`, error.message);
-                    // Don't throw - let consumer continue
                 }
             },
         });
@@ -137,9 +118,6 @@ export const subscribeToTopics = async (consumer, topics, messageHandler) => {
     }
 };
 
-/**
- * Graceful shutdown cho Producer và Consumer
- */
 export const disconnectKafka = async (consumer = null) => {
     try {
         if (consumer) {
@@ -156,35 +134,21 @@ export const disconnectKafka = async (consumer = null) => {
     }
 };
 
-/**
- * Event Topics - Centralized topic names
- */
 export const TOPICS = {
-    // Order events
     ORDER_CREATED: 'order.created',
     ORDER_COMPLETED: 'order.completed',
     ORDER_CANCELLED: 'order.cancelled',
-
-    // Payment events
     PAYMENT_INITIATED: 'payment.initiated',
     PAYMENT_COMPLETED: 'payment.completed',
     PAYMENT_FAILED: 'payment.failed',
-
-    // Product events
     PRODUCT_CREATED: 'product.created',
     PRODUCT_UPDATED: 'product.updated',
     PRODUCT_DELETED: 'product.deleted',
     PRODUCT_STOCK_UPDATED: 'product.stock.updated',
-
-    // Coupon events
     COUPON_CREATED: 'coupon.created',
     COUPON_USED: 'coupon.used',
-
-    // Email/Notification events
     EMAIL_SEND: 'email.send',
     NOTIFICATION_SEND: 'notification.send',
-
-    // Analytics events
     ANALYTICS_TRACK: 'analytics.track',
 };
 

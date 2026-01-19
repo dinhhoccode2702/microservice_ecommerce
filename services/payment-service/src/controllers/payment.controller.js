@@ -1,7 +1,6 @@
 import stripe from "../lib/stripe.js";
-import { publishEvent, TOPICS } from "../../../shared/kafka.js";
+import { publishEvent, TOPICS } from "../../shared/kafka.js";
 
-// Tạo checkout session
 export const createCheckoutSession = async (req, res) => {
     try {
         const { products, couponCode } = req.body;
@@ -13,9 +12,8 @@ export const createCheckoutSession = async (req, res) => {
 
         let totalAmount = 0;
 
-        // Tạo line items cho Stripe
         const lineItems = products.map(product => {
-            const amount = Math.round(product.price * 100); // Stripe dùng cents
+            const amount = Math.round(product.price * 100);
             totalAmount += amount * product.quantity;
 
             return {
@@ -31,10 +29,8 @@ export const createCheckoutSession = async (req, res) => {
             };
         });
 
-        // Xử lý coupon
         let coupon = null;
         if (couponCode) {
-            // Validate coupon qua Coupon Service (giữ nguyên HTTP call cho validation)
             const couponRes = await fetch(
                 `${process.env.COUPON_SERVICE_URL}/api/coupons/internal/validate`,
                 {
@@ -50,7 +46,6 @@ export const createCheckoutSession = async (req, res) => {
             }
         }
 
-        // Tạo Stripe session
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ["card"],
             line_items: lineItems,
@@ -73,7 +68,6 @@ export const createCheckoutSession = async (req, res) => {
             }
         });
 
-        // Publish PAYMENT_INITIATED event
         await publishEvent(TOPICS.PAYMENT_INITIATED, {
             type: 'payment.initiated',
             userId,
@@ -95,7 +89,6 @@ export const createCheckoutSession = async (req, res) => {
     }
 };
 
-// Helper: Tạo Stripe coupon
 async function createStripeCoupon(discountPercentage) {
     const coupon = await stripe.coupons.create({
         percent_off: discountPercentage,
@@ -104,20 +97,16 @@ async function createStripeCoupon(discountPercentage) {
     return coupon.id;
 }
 
-// Xử lý checkout thành công
 export const checkoutSuccess = async (req, res) => {
     try {
         const { sessionId } = req.body;
         const userId = req.user._id;
 
-        // Lấy session từ Stripe
         const session = await stripe.checkout.sessions.retrieve(sessionId);
 
         if (session.payment_status === "paid") {
-            // Parse products từ metadata
             const products = JSON.parse(session.metadata.products);
 
-            // Publish PAYMENT_COMPLETED event → Order Service sẽ tạo order
             await publishEvent(TOPICS.PAYMENT_COMPLETED, {
                 type: 'payment.completed',
                 userId,
@@ -137,7 +126,6 @@ export const checkoutSuccess = async (req, res) => {
                 message: "Payment successful - Order is being processed",
             });
         } else {
-            // Publish PAYMENT_FAILED event
             await publishEvent(TOPICS.PAYMENT_FAILED, {
                 type: 'payment.failed',
                 userId,

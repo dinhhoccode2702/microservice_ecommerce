@@ -4,7 +4,7 @@ const cartSchema = new mongoose.Schema({
     userId: {
         type: String,
         required: true,
-        unique: true,      // Mỗi user chỉ có 1 cart
+        unique: true,
         index: true
     },
     items: [
